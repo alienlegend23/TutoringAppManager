@@ -110,5 +110,59 @@ def delete_student(student_id: int) -> bool:
         return True
 
 
+#creating a similar function to how we manage the student's table but this time for sessions
+def create_session(
+    student_id: int,
+    session_date: str,
+    duration_hours: float,
+    topic: str,
+    notes: str = "",
+) -> dict:
+    with get_connection() as conn: #student's session connetion to the fastAPI
+        cursor = conn.execute(
+            """
+            INSERT INTO sessions (student_id, session_date, duration_hours, topic, notes)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (student_id, session_date, duration_hours, topic, notes)
+        )
+        new_id = cursor.lastrowid #automatically genarating the id on the last row using sqlite3 attribute
+        row = conn.execute(
+            "SELECT * FROM sessions WHERE id = ?",
+            (new_id,)
+        ).fetchone()
+        return dict(row)
+
+
+def get_sessions_for_student(student_id: int) -> list[dict]:
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT * FROM sessions
+            WHERE student_id = ?
+            ORDER BY session_date DESC, id DESC
+            """,
+            (student_id,)
+        ).fetchall()
+
+        result = []
+        for row in rows:
+            result.append(dict(row))
+        return result
+
+
+def delete_session(session_id: int) -> bool:
+    with get_connection() as conn:
+        cursor = conn.execute(
+            "DELETE FROM sessions WHERE id = ?",
+            (session_id,)
+        )
+
+        if cursor.rowcount == 0:
+            return False
+
+        return True
+
+
 
     

@@ -1,0 +1,154 @@
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, status, HTTPException, Response
+import database
+from schemas import StudentCreate, StudentResponse, StudentUpdate
+
+from schemas import (
+    SessionCreate,
+    SessionResponse,
+    StudentCreate,
+    StudentResponse,
+    StudentUpdate
+)
+
+# the code here underneath is ascyncronouse meaning it is allowed to pause while the server does some task, i am setting it up to make sure that the server remains open until i shut it down 
+# the '@asynccontentmanager' and the word 'yield' are the words taking care of the opneing and remaining open of the server together with the closing/shutting down of the server
+@asynccontextmanager 
+async def lifespan(app: FastAPI): #this code will take in an app that has a fastAPI and the keyword "async" is to show that this is a function that allows asyncronous behaviour
+    database.init_db()
+    yield 
+
+
+#this is the code that actually builds the app and calles it "app"
+app = FastAPI(title = "Tutoring App API", lifespan=lifespan) 
+
+
+# when the new student is created then the function to create studen endpoint is automatically run 
+@app.post("/students", response_model=StudentResponse, status_code=status.HTTP_201_CREATED)
+def create_student_endpoint(student: StudentCreate):
+    created_student = database.create_student(
+        full_name = student.full_name,
+        grade = student.grade,
+        subject = student.subject,
+        hourly_rate = student.hourly_rate,
+        notes = student.notes
+    )
+
+    return created_student
+#the function above creates a new student and then hands it over to a fastAPI to verify if its the actual format we defined in the schemas file blueprint and
+#then the returned its a what the fastAPi turns into a JSON file that is sent back this time with an ID and the created time with a 201 stamp meaning everything is okay and something was created 
+
+
+# this is sort of a getter similar to the post function and it should call on the fastAPI to return information about the students hence its using the database.get_all_students function and then reads it 
+# this is being sent to the same place as the post function at the "/students" path
+@app.get("/students", response_model = list[StudentResponse])
+def list_students_endpoint():
+    students = database.get_all_students()
+    return students
+
+
+#this is simply conneting to the database to the same students table and get for me ths student with the id that is passed as the input and return to me information about that student
+#the request comes with the id and FastAPI extracts the student id from the URL and then converts it to an int and passes it into the function and fastAPi has built in measures to refuse text and other  things that are not an integer
+@app.get("/students/{student_id}", response_model=StudentResponse)
+def get_student_endpoint(student_id: int):
+    student = database.get_student_by_id(student_id)
+
+    if student is None:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Student not found"
+        )
+
+    return student
+
+#updating or rplace in CRUD
+@app.put("/students/{student_id}", response_model = StudentResponse)
+def update_student_endpoint(student_id: int, student: StudentUpdate):
+    updated_student = database.update_student (
+        student_id = student_id,
+        full_name = student.full_name,
+        grade = student.grade,
+        subject = student.subject,
+        hourly_rate= student.hourly_rate,
+        notes = student.notes
+    )
+
+    if updated_student is None:
+        raise HTTPException (
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Student not found"
+        )
+
+    return updated_student
+
+
+@app.delete("/students/{student_id}", status_code = status.HTTP_204_NO_CONTENT)
+def delete_student_endpoint(student_id: int):
+    deleted = database.delete_student(student_id)
+
+    if deleted is False:
+        raise HTTPException (
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Student not found"
+        )
+    
+    return Response (status_code = status.HTTP_204_NO_CONTENT)
+
+#ADDING NEW SESSION ENDPOINTS
+@app.post(
+    "/students/{student_id}/sessions",
+    response_model = SessionResponse,
+    status_code = status.HTTP_201_CREATED
+)
+
+def create_session_endpoint(student_id: int, session: SessionCreate):
+    student = database.get_student_by_id(student_id)
+
+    if student is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail = "student not found"
+        )
+
+    created_session = database.create_session(
+        student_id = student_id,
+        session_date = session.session_date.isoformat(),
+        duration_hours = session.duration_hours,
+        topic = session.topic,
+        notes = session.notes
+    )
+    return created_session
+
+
+@app.get("/students/{student_id}/sessions", response_model=list[SessionResponse])
+def list_sessions_endpoint(student_id: int):
+    student = database.get_student_by_id(student_id)
+
+    if student is None:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Student not found"
+        )
+
+    sessions = database.get_sessions_for_student(student_id)
+    return sessions
+
+
+@app.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_session_endpoint(session_id: int):
+    deleted = database.delete_session(session_id)
+
+    if deleted is False:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Session not found"
+        )
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+
+
+
+
+
