@@ -68,5 +68,26 @@ class MarkResponse(MarkBase):
 
 
 
+#ANALYTICS information
 
+class StudentProgressResponse(BaseModel):
+    student_id: int
+    full_name: str
+    subject: str
+    hourly_rate: float
+    total_sessions: int
+    total_hours: float
+    total_earnings: float
+    total_assessments: int
+    average_percentage: float | None
+    score_trend: str
+
+
+class DashboardSummaryResponse(BaseModel):
+    total_students: int
+    total_sessions: int
+    total_hours: float
+    total_earnings: float
+    overall_average_percentage: float | None
+    students: list[StudentProgressResponse]
 

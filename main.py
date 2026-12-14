@@ -4,6 +4,8 @@ import database
 from schemas import StudentCreate, StudentResponse, StudentUpdate
 
 from schemas import (
+    DashboardSummaryResponse,
+    StudentProgressResponse,
     MarkCreate,
     MarkResponse,
     SessionCreate,
@@ -12,6 +14,8 @@ from schemas import (
     StudentResponse,
     StudentUpdate
 )
+
+import analytics
 
 # the code here underneath is ascyncronouse meaning it is allowed to pause while the server does some task, i am setting it up to make sure that the server remains open until i shut it down 
 # the '@asynccontentmanager' and the word 'yield' are the words taking care of the opneing and remaining open of the server together with the closing/shutting down of the server
