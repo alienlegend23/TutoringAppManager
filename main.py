@@ -4,6 +4,8 @@ import database
 from schemas import StudentCreate, StudentResponse, StudentUpdate
 
 from schemas import (
+    MarkCreate,
+    MarkResponse,
     SessionCreate,
     SessionResponse,
     StudentCreate,
@@ -104,6 +106,7 @@ def delete_student_endpoint(student_id: int):
 def create_session_endpoint(student_id: int, session: SessionCreate):
     student = database.get_student_by_id(student_id)
 
+    #raising an exception to stop the server from crashing if invalide student ins entered
     if student is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -148,7 +151,56 @@ def delete_session_endpoint(session_id: int):
 
 
 
+#Endpoints for marks
+@app.post(
+    "/students/{student_id}/marks",
+    response_model = MarkResponse,
+    status_code=status.HTTP_201_CREATED
+)
+def create_mark_endpoint(student_id: int, mark: MarkCreate):
+    student = database.get_student_by_id(student_id)
 
+    if student is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Student not found"
+        )
+
+    created_mark = database.create_mark(
+        student_id = student_id,
+        assessment_name = mark.assessment_name,
+        score= mark.score,
+        max_score =mark.max_score,
+        assessment_date = mark.assessment_date.isoformat()
+    )
+    return created_mark
+
+
+@app.get("/students/{student_id}/marks", response_model=list[MarkResponse])
+def list_marks_endpoint(student_id: int):
+    student = database.get_student_by_id(student_id)
+
+    if student is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Student not found"
+        )
+
+    marks = database.get_marks_for_student(student_id)
+    return marks
+
+
+@app.delete("/marks/{mark_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_mark_endpoint(mark_id: int):
+    deleted = database.delete_mark(mark_id)
+
+    if deleted is False:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail = "Mark not found"
+        )
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 

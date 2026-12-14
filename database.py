@@ -165,4 +165,62 @@ def delete_session(session_id: int) -> bool:
 
 
 
+#ADDING METHODS FOR MARKS
+def create_mark(
+    student_id: int,
+    assessment_name: str,
+    score: float,
+    max_score: float,
+    assessment_date: str,
+) -> dict:
+    with get_connection() as conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO marks (student_id, assessment_name, score, max_score, assessment_date)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (student_id, assessment_name, score, max_score, assessment_date)
+        )
+        new_id = cursor.lastrowid
+        row = conn.execute(
+            "SELECT * FROM marks WHERE id = ?",
+            (new_id,)
+        ).fetchone()
+        return dict(row)
+
+
+def get_marks_for_student(student_id: int) -> list[dict]:
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT * FROM marks
+            WHERE student_id = ?
+            ORDER BY assessment_date ASC, id ASC
+            """,
+            (student_id,)
+        ).fetchall()
+
+        result = []
+        for row in rows:
+            result.append(dict(row))
+        return result
+
+
+def delete_mark(mark_id: int) -> bool:
+    with get_connection() as conn:
+        cursor = conn.execute(
+            "DELETE FROM marks WHERE id = ?",
+            (mark_id,)
+        )
+
+        if cursor.rowcount == 0:
+            return False
+
+        return True
+
+
+
+
+
+
     

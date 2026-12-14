@@ -1,5 +1,6 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from datetime import date
+
 
 class StudentBase(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -22,6 +23,7 @@ class StudentResponse(StudentBase):
     created_at: str
 
 
+#SESSION
 class SessionBase(BaseModel):
     model_config = ConfigDict(str_strip_whitespace = True)
     session_date: date #still taking in date even though it is a string but i cant take in text here to avoid a user typying "yester" or some meaningless value, so i want the users date to be valudated in pydantic
@@ -36,3 +38,35 @@ class SessionResponse(SessionBase):
     id: int
     student_id: int
     created_at: str
+
+
+#MARKS
+class MarkBase(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace = True)
+
+    assessment_name: str = Field(min_length = 1)
+    score: float = Field (ge = 0)
+    max_score: float = Field(gt = 0)
+    assessment_date: date
+
+    #pydantic validation
+    @model_validator(mode = "after") #using this to compare the fields against each other, after each individual field has been passed then convert it to its real python type 
+    def validate_score_not_greater_than_max(self):
+        if self.score > self.max_score:
+            raise ValueError ("Score cannot be greater than max score")
+        return self #caused an error because i used mode after and returned None, always return self
+
+
+class MarkCreate(MarkBase):
+    pass
+
+
+class MarkResponse(MarkBase):
+    id: int
+    student_id: int
+    created_at: str
+
+
+
+
+
