@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Tutoring Manager</title>
+    <script src="/static/app.js" defer></script>
+</head>
+<body>
+    <h1>Tutoring Manager</h1>
+
+    <h2>Dashboard</h2>
+    <p id="dashboard-summary">Loading...</p>
+
+    <hr />
+
+    <h2>Add Student</h2>
+    <form id="student-form">
+        <input id="full_name" type="text" placeholder="Full Name" required />
+        <input id="grade" type="text" placeholder="Grade" required />
+        <input id="subject" type="text" placeholder="Subject" required />
+        <input id="hourly_rate" type="number" step="0.01" placeholder="Hourly Rate" required />
+        <input id="notes" type="text" placeholder="Notes (optional)" />
+        <button type="submit">Add Student</button>
+    </form>
+    <p id="message"></p>
+
+    <hr />
+
+    <h2>Students</h2>
+    <ul id="student-list"></ul>
+
+<hr />
+
+    <div id="student-detail" hidden>
+        <h2 id="detail-title">Selected Student</h2>
+        <p id="progress-summary"></p>
+
+        <h3>Add Session</h3>
+        <form id="session-form">
+            <input id="session_date" type="date" required />
+            <input id="duration_hours" type="number" step="0.01" placeholder="Hours (e.g. 1.5)" required />
+            <input id="topic" type="text" placeholder="Topic" required />
+            <input id="session_notes" type="text" placeholder="Notes (optional)" />
+            <button type="submit">Add Session</button>
+        </form>
+        <p id="session-message"></p>
+
+        <h3>Sessions</h3>
+        <ul id="session-list"></ul>
+    </div>
+
+
+</body>
+</html>

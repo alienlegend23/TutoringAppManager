@@ -32,3 +32,5 @@ CREATE TABLE IF NOT EXISTS marks (
     CHECK (score <= max_score),
     FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
 );
+
+-- the checking rules are to add an extra layer of protection on topn of the other server layers 

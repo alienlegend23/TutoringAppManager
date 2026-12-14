@@ -16,6 +16,9 @@ from schemas import (
 )
 
 import analytics
+from pathlib import Path
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 # the code here underneath is ascyncronouse meaning it is allowed to pause while the server does some task, i am setting it up to make sure that the server remains open until i shut it down 
 # the '@asynccontentmanager' and the word 'yield' are the words taking care of the opneing and remaining open of the server together with the closing/shutting down of the server
@@ -27,6 +30,13 @@ async def lifespan(app: FastAPI): #this code will take in an app that has a fast
 
 #this is the code that actually builds the app and calles it "app"
 app = FastAPI(title = "Tutoring App API", lifespan=lifespan) 
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/")
+def serve_home():
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 # when the new student is created then the function to create studen endpoint is automatically run 
@@ -207,4 +217,35 @@ def delete_mark_endpoint(mark_id: int):
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+
+@app.get("/students/{student_id}/progress", response_model=StudentProgressResponse)
+def get_student_progress_endpoint(student_id: int):
+    student = database.get_student_by_id(student_id)
+
+    if student is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Student not found"
+        )
+
+    sessions = database.get_sessions_for_student(student_id)
+    marks = database.get_marks_for_student(student_id)
+
+    progress = analytics.calculate_student_progress(student, sessions, marks)
+    return progress
+
+
+@app.get("/dashboard", response_model=DashboardSummaryResponse)
+def get_dashboard_endpoint():
+    students = database.get_all_students()
+
+    student_progress_list = []
+    for student in students:
+        sessions = database.get_sessions_for_student(student["id"])
+        marks = database.get_marks_for_student(student["id"])
+        progress = analytics.calculate_student_progress(student, sessions, marks)
+        student_progress_list.append(progress)
+
+    dashboard = analytics.calculate_dashboard_summary(student_progress_list)
+    return dashboard
 
